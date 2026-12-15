@@ -473,8 +473,21 @@ class RadialClockView @JvmOverloads constructor(
         }
     }
 
+    private fun isXiaomiLraTable(): Boolean {
+        val m = Build.MANUFACTURER.orEmpty()
+        val b = Build.BRAND.orEmpty()
+        return m.equals("Xiaomi", ignoreCase = true) ||
+            b.equals("Xiaomi", ignoreCase = true) ||
+            b.equals("Redmi", ignoreCase = true) ||
+            b.equals("POCO", ignoreCase = true)
+    }
+
     private fun buildMechanicalTickEffect(vib: Vibrator, isHour: Boolean): VibrationEffect? {
-        val preferredEffect = if (isHour) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_TICK
+        val preferredEffect = if (isXiaomiLraTable()) {
+            if (isHour) VibrationEffect.EFFECT_TICK else VibrationEffect.EFFECT_HEAVY_CLICK
+        } else {
+            if (isHour) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_TICK
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             if (vib.areAllEffectsSupported(preferredEffect) == Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
                 return VibrationEffect.createPredefined(preferredEffect)
