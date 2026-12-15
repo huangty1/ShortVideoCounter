@@ -2,7 +2,9 @@
 <resources>
     <style name="Theme.ShortVideoCounter" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent_primary</item>
+        <item name="colorSurface">@color/bg_card</item>
         <item name="android:windowBackground">@color/bg_page</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

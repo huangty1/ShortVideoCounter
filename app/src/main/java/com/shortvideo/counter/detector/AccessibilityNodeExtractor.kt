@@ -2,6 +2,7 @@ package com.shortvideo.counter.detector
 
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
+import com.shortvideo.counter.lock.BuBeiWindowSnapshot
 import com.shortvideo.counter.model.Platform
 
 /**
@@ -52,6 +53,12 @@ object AccessibilityNodeExtractor {
             "|^[\\d.,+\\-万kKmMwW亿]+\\s*(次|条)?(喜欢|回复|转帖|书签|赞|评论|浏览|观看|likes?|replies|reposts?|bookmarks?|views?)$",
         RegexOption.IGNORE_CASE
     )
+    private val PLAYBACK_END_EXACT_LABELS = setOf(
+        "重播", "重新播放", "再看一遍", "重看", "播放完毕", "replay", "play again"
+    )
+    private val PLAYBACK_END_PHRASES = listOf("即将播放", "秒后播放", "自动连播")
+    private val TIME_PAIR_REGEX = Regex("^(\\d{1,2}:)?\\d{1,2}:\\d{2}\\s*/\\s*(\\d{1,2}:)?\\d{1,2}:\\d{2}$")
+    private val BUBEI_HOME_BOTTOM_TABS = setOf("首页", "学习", "词库", "发现", "我的", "词典")
 
     data class ScrollContainerMeta(
         val isFullScreen: Boolean,
@@ -89,6 +96,8 @@ object AccessibilityNodeExtractor {
         var bilibiliFeedCardCount = 0
         var bilibiliUpName = ""
         var bilibiliTitleText = ""
+        var playbackProgressFraction = -1f
+        var isPlaybackEndedUiVisible = false
 
         val matchedViewIds = LinkedHashSet<String>()
         val selectedBottomNavLabels = LinkedHashSet<String>()
@@ -236,12 +245,40 @@ object AccessibilityNodeExtractor {
                 }
             }
 
+            val rangeInfo = node.rangeInfo
+            if (rangeInfo != null && ("seekbar" in classLower || "progressbar" in classLower)) {
+                val span = rangeInfo.max - rangeInfo.min
+                if (span > 1f) {
+                    val frac = ((rangeInfo.current - rangeInfo.min) / span).coerceIn(0f, 1f)
+                    if ("seekbar" in classLower || playbackProgressFraction < 0f) {
+                        playbackProgressFraction = frac
+                    }
+                }
+            }
+
             // 5. Live room detection
             if (LIVE_ID_HINTS.any { it in idSuffix }) {
                 isLiveIndicatorVisible = true
             }
             if (LIVE_TEXT_HINTS.any { it in combinedLower } && rect.top < screenHeight * 0.35f) {
                 isLiveIndicatorVisible = true
+            }
+
+            val textLower = text.lowercase()
+            val descLower = desc.lowercase()
+            if (playbackProgressFraction < 0f && '/' in text) {
+                val frac = parseTimePairFraction(text)
+                if (frac >= 0f) playbackProgressFraction = frac
+            }
+            if (playbackProgressFraction < 0f && '/' in desc) {
+                val frac = parseTimePairFraction(desc)
+                if (frac >= 0f) playbackProgressFraction = frac
+            }
+            if (textLower in PLAYBACK_END_EXACT_LABELS ||
+                descLower in PLAYBACK_END_EXACT_LABELS ||
+                (text.length <= 20 && PLAYBACK_END_PHRASES.any { it in combinedLower })
+            ) {
+                isPlaybackEndedUiVisible = true
             }
 
             // 6. Content fingerprint extraction inside middle video-content band
@@ -307,6 +344,8 @@ object AccessibilityNodeExtractor {
             isXAdVisible = isXAdVisible,
             isBilibiliBrowsePage = isBilibiliBrowsePage,
             bilibiliVideoKey = bilibiliVideoKey,
+            playbackProgressFraction = playbackProgressFraction,
+            isPlaybackEndedUiVisible = isPlaybackEndedUiVisible,
             contentFingerprint = fingerprint,
             fingerprintPreview = fingerprintPreview
         )
@@ -372,5 +411,86 @@ object AccessibilityNodeExtractor {
         if (PURE_COUNT_REGEX.matches(raw)) return
         if (DYNAMIC_CHROME_REGEX.matches(raw)) return
         out.add(raw)
+    }
+
+    private fun parseTimePairFraction(raw: String): Float {
+        if (!TIME_PAIR_REGEX.matches(raw)) return -1f
+        val parts = raw.split('/')
+        if (parts.size != 2) return -1f
+        val cur = parseClockSeconds(parts[0].trim())
+        val total = parseClockSeconds(parts[1].trim())
+        if (total < 3 || cur < 0) return -1f
+        return (cur.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    }
+
+    private fun parseClockSeconds(raw: String): Int {
+        val segs = raw.split(':').mapNotNull { it.toIntOrNull() }
+        return when (segs.size) {
+            2 -> segs[0] * 60 + segs[1]
+            3 -> segs[0] * 3600 + segs[1] * 60 + segs[2]
+            else -> -1
+        }
+    }
+
+    fun extractBuBei(
+        root: AccessibilityNodeInfo?,
+        activityClassName: String,
+        screenHeight: Int
+    ): BuBeiWindowSnapshot? {
+        if (root == null || screenHeight <= 0) return null
+
+        var visited = 0
+        val matchedViewIds = LinkedHashSet<String>()
+        val visibleTexts = LinkedHashSet<String>()
+        val bottomTabLabels = LinkedHashSet<String>()
+        val rect = Rect()
+
+        val stack = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
+        stack.addLast(root to 0)
+
+        while (stack.isNotEmpty() && visited < 320) {
+            val (node, depth) = stack.removeLast()
+            visited++
+
+            if (!node.isVisibleToUser) continue
+            node.getBoundsInScreen(rect)
+            if (rect.width() <= 0 || rect.height() <= 0) continue
+
+            val idSuffix = node.viewIdResourceName
+                ?.substringAfter(":id/", "")
+                ?.lowercase()
+                .orEmpty()
+            if (idSuffix.isNotEmpty() && matchedViewIds.size < 40) {
+                matchedViewIds.add(idSuffix)
+            }
+
+            val text = node.text?.toString()?.trim().orEmpty()
+            val desc = node.contentDescription?.toString()?.trim().orEmpty()
+            if (text.length in 1..24 && visibleTexts.size < 40) {
+                visibleTexts.add(text)
+            }
+            if (desc.length in 1..24 && visibleTexts.size < 40) {
+                visibleTexts.add(desc)
+            }
+            if (rect.top >= screenHeight * 0.85f) {
+                if (text in BUBEI_HOME_BOTTOM_TABS) bottomTabLabels.add(text)
+                if (desc in BUBEI_HOME_BOTTOM_TABS) bottomTabLabels.add(desc)
+            }
+
+            if (depth < 18) {
+                val childCount = node.childCount
+                for (i in childCount - 1 downTo 0) {
+                    val child = node.getChild(i) ?: continue
+                    stack.addLast(child to (depth + 1))
+                }
+            }
+        }
+
+        return BuBeiWindowSnapshot(
+            activityClassName = activityClassName,
+            matchedViewIds = matchedViewIds,
+            visibleTexts = visibleTexts,
+            hasBottomNavHomeTabs = bottomTabLabels.size >= 2
+        )
     }
 }

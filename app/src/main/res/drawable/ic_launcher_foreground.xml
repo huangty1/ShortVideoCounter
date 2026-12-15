@@ -4,10 +4,28 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- 顶部横杠：定格/截停上滑 -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,24C37.43,24 24,37.43 24,54C24,70.57 37.43,84 54,84C70.57,84 84,70.57 84,54C84,37.43 70.57,24 54,24ZM54,77C41.3,77 31,66.7 31,54C31,41.3 41.3,31 54,31C66.7,31 77,41.3 77,54C77,66.7 66.7,77 54,77Z" />
+        android:fillColor="@android:color/transparent"
+        android:pathData="M34,36 L74,36"
+        android:strokeColor="#F8FAFC"
+        android:strokeLineCap="round"
+        android:strokeWidth="6.5" />
+
+    <!-- 下方止步箭头：克制惯性 -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M48,42L68,54L48,66Z" />
+        android:fillColor="@android:color/transparent"
+        android:pathData="M41,60 L54,47.5 L67,60"
+        android:strokeColor="#7ED4B2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M54,49 L54,74"
+        android:strokeColor="#7ED4B2"
+        android:strokeLineCap="round"
+        android:strokeWidth="6" />
 </vector>

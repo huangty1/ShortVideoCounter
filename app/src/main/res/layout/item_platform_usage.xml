@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="5dp"
+    android:paddingTop="7dp"
     android:paddingBottom="7dp">
 
     <LinearLayout
@@ -26,7 +26,7 @@
             android:layout_weight="1"
             android:text="抖音"
             android:textColor="@color/text_primary"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -36,7 +36,7 @@
             android:fontFeatureSettings="tnum"
             android:text="00:00.0"
             android:textColor="@color/text_primary"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -45,22 +45,17 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:fontFeatureSettings="tnum"
-            android:minWidth="42dp"
+            android:minWidth="46dp"
             android:text="0 个"
             android:textAlignment="viewEnd"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
 
-    <ProgressBar
+    <com.shortvideo.counter.ui.RoundedProgressBarView
         android:id="@+id/progressPlatformShare"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="5dp"
-        android:layout_marginTop="5dp"
-        android:max="1000"
-        android:progress="0"
-        android:progressBackgroundTint="#EEF2F7"
-        android:progressTint="#1677FF" />
+        android:layout_height="6dp"
+        android:layout_marginTop="6dp" />
 
 </LinearLayout>

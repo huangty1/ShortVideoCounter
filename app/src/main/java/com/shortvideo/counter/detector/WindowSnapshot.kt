@@ -25,6 +25,8 @@ data class WindowSnapshot(
     val isXAdVisible: Boolean = false,
     val isBilibiliBrowsePage: Boolean = false,
     val bilibiliVideoKey: String = "",
+    val playbackProgressFraction: Float = -1f,
+    val isPlaybackEndedUiVisible: Boolean = false,
     val contentFingerprint: String = "",
     val fingerprintPreview: String = ""
 ) {

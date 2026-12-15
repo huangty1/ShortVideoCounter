@@ -1,45 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">短视频统计</string>
-    <string name="accessibility_service_label">短视频统计服务</string>
-    <string name="accessibility_service_description">仅在本地识别您正在刷抖音、B站短视频、YouTube Shorts 或 X 短视频，用于统计观看时长与刷视频个数并悬浮显示。本应用无网络权限，不上传任何数据。</string>
+    <string name="app_name">止滑</string>
+    <string name="accessibility_service_label">止滑 · 短视频统计服务</string>
+    <string name="accessibility_service_description">本地识别短视频观看时长与条数并悬浮显示，无网络权限，不上传任何数据。</string>
 
-    <string name="status_idle">待机中</string>
-    <string name="status_active_format">正在统计：%1$s</string>
+    <string name="status_idle">待机</string>
+    <string name="status_active_format">统计中 · %1$s</string>
     <string name="mode_daily">每日</string>
     <string name="mode_weekly">每周</string>
     <string name="mode_monthly">每月</string>
     <string name="mode_session">单次统计</string>
     <string name="reset_stats">清零今日</string>
-    <string name="reset_done_toast">已清零今日统计数据</string>
+    <string name="reset_hold_label">长按清零</string>
+    <string name="reset_hold_hint">按住 0.8 秒</string>
+    <string name="reset_done_short">已清零</string>
+    <string name="reset_done_toast">已清零</string>
     <string name="pill_reset_flash">已清零</string>
 
-    <string name="perm_accessibility_title">无障碍服务</string>
-    <string name="perm_accessibility_desc">识别当前是否为短视频界面与切换视频</string>
-    <string name="perm_overlay_title">悬浮窗权限</string>
-    <string name="perm_overlay_desc">在屏幕最上层显示计时与条数小胶囊</string>
-    <string name="perm_battery_title">后台保活 / 忽略电池优化</string>
-    <string name="perm_battery_desc">防止系统在刷视频时中断统计服务</string>
+    <string name="perm_section_title">权限设置</string>
+    <string name="perm_all_ready">全部就绪</string>
+    <string name="perm_pending_format">%1$d 项待设置</string>
+    <string name="perm_accessibility_title">无障碍</string>
+    <string name="perm_accessibility_desc">识别视频页面与切换</string>
+    <string name="perm_overlay_title">悬浮窗</string>
+    <string name="perm_overlay_desc">顶部灵动岛实时显示</string>
+    <string name="perm_battery_title">后台保活</string>
+    <string name="perm_battery_desc">防止后台被系统清理</string>
 
     <string name="state_enabled">已开启</string>
     <string name="state_disabled">未开启</string>
-    <string name="state_crashed">服务中断，请重开</string>
+    <string name="state_crashed">需重开</string>
     <string name="state_unrestricted">无限制</string>
     <string name="state_restricted">待设置</string>
     <string name="btn_go_enable">去开启</string>
     <string name="btn_go_setting">去设置</string>
+    <string name="btn_ready">已就绪</string>
 
-    <string name="hyperos_guide_title">REDMI / HyperOS 3（Android 16）开启提示</string>
-    <string name="hyperos_guide_body">1. 若开启无障碍时提示「受限设置」：\n   打开「设置 → 应用设置 → 应用管理 → 短视频统计 → 右上角 ⋮ → 允许受限设置」，再返回开启无障碍。\n2. 建议在应用详情中将「省电策略」设为「无限制」、开启「自启动」，并在最近任务界面下拉锁定本应用，防止系统杀后台。</string>
+    <string name="hyperos_guide_title">HyperOS 开启提示</string>
+    <string name="hyperos_guide_body">1. 受限设置：应用管理 → 止滑 → ⋮ → 允许受限设置。\n2. 保活建议：省电设为无限制、开启自启动并后台锁定。</string>
 
     <string name="monitored_apps_title">监控平台</string>
-    <string name="platform_douyin">抖音（含极速版）</string>
-    <string name="platform_bilibili">B站短视频（Story 竖屏模式）</string>
-    <string name="platform_youtube">YouTube Shorts</string>
-    <string name="platform_x">X 短视频（沉浸视频流）</string>
+    <string name="platform_douyin">抖音</string>
+    <string name="platform_bilibili">B站</string>
+    <string name="platform_youtube">YouTube</string>
+    <string name="platform_x">X</string>
 
-    <string name="preview_overlay">预览悬浮窗（5秒）</string>
-    <string name="preview_need_overlay">请先开启「悬浮窗权限」或「无障碍服务」后再预览</string>
-    <string name="debug_switch_label">显示识别调试信息</string>
-    <string name="pill_hint">点按悬浮窗可切换精简/展开模式，长按悬浮窗可直接清零，拖动可调整位置。</string>
+    <string name="preview_overlay">预览灵动岛</string>
+    <string name="preview_need_overlay">请先开启悬浮窗或无障碍权限</string>
+    <string name="debug_switch_label">调试信息</string>
+    <string name="pill_hint">点按展开 · 长按清零</string>
+
+    <string name="lock_section_title">自律模式</string>
+    <string name="lock_status_locked">已锁定</string>
+    <string name="lock_status_pending">播完锁定</string>
+    <string name="lock_status_on">已开启</string>
+    <string name="lock_status_off">已关闭</string>
+    <string name="lock_progress_label">本轮进度</string>
+    <string name="lock_study_progress_label">解锁进度</string>
+    <string name="lock_limit_duration">时长上限</string>
+    <string name="lock_unlock_study">背词解锁</string>
+    <string name="lock_pardon_title">赦B模式</string>
+    <string name="lock_pardon_active">生效中</string>
+    <string name="lock_pardon_off">已关闭</string>
+    <string name="time_picker_start">开始</string>
+    <string name="time_picker_end">结束</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确定</string>
+    <string name="island_status_active">统计中</string>
+    <string name="island_status_paused">暂停</string>
+    <string name="island_hold_reset">长按清零</string>
+    <string name="lock_action_open_bubei">去背单词</string>
+    <string name="lock_action_go_home">返回桌面</string>
+    <string name="lock_bubei_missing">未安装不背单词</string>
+    <string name="lock_shield_unlock_hint">不背单词解锁</string>
+    <string name="pill_study_active">背词</string>
+    <string name="pill_study_idle">已暂停</string>
+    <string name="pill_study_paused">待背词</string>
+    <string name="pill_pending_lock">播完锁</string>
+    <string name="pill_pending_lock_flash">播完后锁定</string>
 </resources>

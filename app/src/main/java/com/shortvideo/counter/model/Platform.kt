@@ -14,19 +14,19 @@ enum class Platform(
     ),
     BILIBILI(
         key = "bilibili",
-        displayName = "B站短视频",
+        displayName = "B站",
         shortLabel = "B站",
         packages = setOf("tv.danmaku.bili", "com.bilibili.app.in", "com.bilibili.app.blue")
     ),
     YOUTUBE(
         key = "youtube",
-        displayName = "YouTube Shorts",
+        displayName = "YouTube",
         shortLabel = "YT",
         packages = setOf("com.google.android.youtube")
     ),
     X(
         key = "x",
-        displayName = "X 短视频",
+        displayName = "X",
         shortLabel = "X",
         packages = setOf("com.twitter.android")
     );

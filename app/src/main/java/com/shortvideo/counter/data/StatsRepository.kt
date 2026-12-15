@@ -37,6 +37,11 @@ class StatsRepository(context: Context) {
         var dirty: Boolean = false
     )
 
+    private data class OverlayBaseline(
+        var watchMillis: Long = 0L,
+        var videoCount: Int = 0
+    )
+
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val dbHelper = UsageDatabaseHelper(context.applicationContext)
@@ -44,6 +49,7 @@ class StatsRepository(context: Context) {
     private val lock = Any()
     private val listeners = CopyOnWriteArraySet<(LiveStatus) -> Unit>()
     private val todayStats = EnumMap<Platform, MutableStat>(Platform::class.java)
+    private val overlayBaselines = EnumMap<Platform, OverlayBaseline>(Platform::class.java)
 
     @Volatile
     private var currentActivePlatform: Platform? = null
@@ -61,6 +67,7 @@ class StatsRepository(context: Context) {
             nextMidnightEpochMs = computeNextMidnightMs(now)
             loadDayFromDbLocked(currentDateKey)
             migrateLegacyPrefsIfNeededLocked(now)
+            loadOverlayBaselinesLocked(currentDateKey)
         }
     }
 
@@ -134,6 +141,7 @@ class StatsRepository(context: Context) {
                 currentDateKey = todayDateKey(now)
                 nextMidnightEpochMs = computeNextMidnightMs(now)
                 loadDayFromDbLocked(currentDateKey)
+                clearOverlayBaselinesLocked(currentDateKey)
                 rolledOver = true
             }
         }
@@ -180,10 +188,51 @@ class StatsRepository(context: Context) {
         }
     }
 
+    fun getOverlayPlatformStats(platform: Platform): Pair<Long, Int> {
+        ensureDailyRollover()
+        synchronized(lock) {
+            val stat = todayStats[platform]
+            val base = overlayBaselines[platform]
+            val ms = ((stat?.watchMillis ?: 0L) - (base?.watchMillis ?: 0L)).coerceAtLeast(0L)
+            val cnt = ((stat?.videoCount ?: 0) - (base?.videoCount ?: 0)).coerceAtLeast(0)
+            return ms to cnt
+        }
+    }
+
+    fun resetPlatformOverlay(platform: Platform) {
+        ensureDailyRollover()
+        synchronized(lock) {
+            val stat = todayStats[platform]
+            overlayBaselines[platform] = OverlayBaseline(
+                watchMillis = stat?.watchMillis ?: 0L,
+                videoCount = stat?.videoCount ?: 0
+            )
+            saveOverlayBaselinesLocked(currentDateKey)
+        }
+        notifyListenersIfAny()
+    }
+
+    fun resetAllOverlay() {
+        ensureDailyRollover()
+        synchronized(lock) {
+            for (p in Platform.entries) {
+                val stat = todayStats[p]
+                overlayBaselines[p] = OverlayBaseline(
+                    watchMillis = stat?.watchMillis ?: 0L,
+                    videoCount = stat?.videoCount ?: 0
+                )
+            }
+            saveOverlayBaselinesLocked(currentDateKey)
+        }
+        notifyListenersIfAny()
+    }
+
     fun resetPlatformToday(platform: Platform) {
         ensureDailyRollover()
         synchronized(lock) {
             todayStats[platform] = MutableStat()
+            overlayBaselines[platform] = OverlayBaseline()
+            saveOverlayBaselinesLocked(currentDateKey)
             dbHelper.deleteDatePlatform(currentDateKey, platform.key)
         }
         notifyListenersIfAny()
@@ -195,6 +244,7 @@ class StatsRepository(context: Context) {
             for (p in Platform.entries) {
                 todayStats[p] = MutableStat()
             }
+            clearOverlayBaselinesLocked(currentDateKey)
             dbHelper.deleteDate(currentDateKey)
             prefs.edit()
                 .putString(KEY_SAVED_DATE, currentDateKey)
@@ -215,9 +265,27 @@ class StatsRepository(context: Context) {
     fun getPeriodSummary(period: StatsPeriod): PeriodUsageSummary {
         ensureDailyRollover()
         val (dateKey, records) = synchronized(lock) {
-            flushPersistenceLocked()
-            val (start, end) = UsageStatsAggregator.dateRangeFor(period, currentDateKey)
-            currentDateKey to dbHelper.getRangeRecords(start, end)
+            if (period == StatsPeriod.DAILY) {
+                val inMemory = ArrayList<DailyPlatformRecord>(Platform.entries.size)
+                for (p in Platform.entries) {
+                    val stat = todayStats[p] ?: continue
+                    if (stat.watchMillis > 0L || stat.videoCount > 0) {
+                        inMemory.add(
+                            DailyPlatformRecord(
+                                dateKey = currentDateKey,
+                                platform = p,
+                                watchMillis = stat.watchMillis,
+                                videoCount = stat.videoCount
+                            )
+                        )
+                    }
+                }
+                currentDateKey to inMemory
+            } else {
+                flushPersistenceLocked()
+                val (start, end) = UsageStatsAggregator.dateRangeFor(period, currentDateKey)
+                currentDateKey to dbHelper.getRangeRecords(start, end)
+            }
         }
         return UsageStatsAggregator.aggregate(period, dateKey, records)
     }
@@ -289,6 +357,39 @@ class StatsRepository(context: Context) {
         prefs.edit().putBoolean(KEY_MIGRATED_TO_DB, true).apply()
     }
 
+    private fun loadOverlayBaselinesLocked(dateKey: String) {
+        val savedDate = prefs.getString(KEY_OVERLAY_BASELINE_DATE, null)
+        if (savedDate != dateKey) {
+            clearOverlayBaselinesLocked(dateKey)
+            return
+        }
+        for (p in Platform.entries) {
+            val stat = todayStats[p]
+            val maxMs = stat?.watchMillis ?: 0L
+            val maxCnt = stat?.videoCount ?: 0
+            val savedMs = prefs.getLong(KEY_OVERLAY_BASELINE_MS_PREFIX + p.key, 0L).coerceIn(0L, maxMs)
+            val savedCnt = prefs.getInt(KEY_OVERLAY_BASELINE_CNT_PREFIX + p.key, 0).coerceIn(0, maxCnt)
+            overlayBaselines[p] = OverlayBaseline(savedMs, savedCnt)
+        }
+    }
+
+    private fun clearOverlayBaselinesLocked(dateKey: String) {
+        for (p in Platform.entries) {
+            overlayBaselines[p] = OverlayBaseline()
+        }
+        saveOverlayBaselinesLocked(dateKey)
+    }
+
+    private fun saveOverlayBaselinesLocked(dateKey: String) {
+        val editor = prefs.edit().putString(KEY_OVERLAY_BASELINE_DATE, dateKey)
+        for (p in Platform.entries) {
+            val base = overlayBaselines[p]
+            editor.putLong(KEY_OVERLAY_BASELINE_MS_PREFIX + p.key, base?.watchMillis ?: 0L)
+            editor.putInt(KEY_OVERLAY_BASELINE_CNT_PREFIX + p.key, base?.videoCount ?: 0)
+        }
+        editor.apply()
+    }
+
     private fun flushPersistenceLocked() {
         for (p in Platform.entries) {
             val stat = todayStats[p] ?: continue
@@ -318,6 +419,9 @@ class StatsRepository(context: Context) {
         private const val KEY_OVERLAY_X = "overlay_x"
         private const val KEY_OVERLAY_Y = "overlay_y"
         private const val KEY_OVERLAY_COMPACT = "overlay_compact"
+        private const val KEY_OVERLAY_BASELINE_DATE = "overlay_baseline_date"
+        private const val KEY_OVERLAY_BASELINE_MS_PREFIX = "overlay_baseline_ms_"
+        private const val KEY_OVERLAY_BASELINE_CNT_PREFIX = "overlay_baseline_cnt_"
         private const val KEY_DEBUG_MODE = "debug_mode"
 
         @Volatile

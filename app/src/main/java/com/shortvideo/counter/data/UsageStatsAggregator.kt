@@ -111,7 +111,7 @@ object UsageStatsAggregator {
         val todayCal = parseCalendar(todayDateKey)
         val (rangeLabel, elapsedDays, dayBars) = when (period) {
             StatsPeriod.DAILY -> {
-                Triple("今日 ($todayDateKey)", 1, emptyList<DayBarPoint>())
+                Triple("今日 · $todayDateKey", 1, emptyList<DayBarPoint>())
             }
 
             StatsPeriod.WEEKLY -> {
